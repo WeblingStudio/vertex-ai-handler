@@ -19,12 +19,47 @@ Client --> /call --> Function --> Vertex AI --> Response --> Client
 ## Features
 
 - Text generation using Gemini models
+- **Generic model keys** - Use semantic names like "mini", "light", "default", "deep" instead of specific model versions
 - Function calling / tool use
 - Multi-turn conversations
 - Configurable model parameters (temperature, topP, topK)
 - Safety settings
 - Request/response logging
 - Client reuse across warm starts for better performance
+
+## Model Selection
+
+The function supports both generic model keys and specific model names:
+
+### Generic Model Keys
+
+Use these semantic keys in your requests - the function maps them to actual models:
+
+| Key | Mapped Model | Use Case |
+|-----|-------------|----------|
+| `mini` | gemini-1.5-flash-8b | Fastest, lightest model for simple tasks |
+| `flash`, `light` | gemini-1.5-flash | Fast model for most tasks |
+| `default`, `pro` | gemini-1.5-pro | Balanced performance and capability |
+| `deep`, `advanced` | gemini-1.5-pro / gemini-2.0-flash-exp | Complex reasoning tasks |
+| `experimental`, `latest` | gemini-2.0-flash-exp | Latest experimental features |
+
+### Direct Model Names
+
+You can also specify exact model versions:
+- `gemini-1.5-flash-8b`
+- `gemini-1.5-flash`
+- `gemini-1.5-pro`
+- `gemini-2.0-flash-exp`
+
+**Example:**
+```json
+{
+  "prompt": "Explain quantum computing",
+  "model": "mini"
+}
+```
+
+The function will resolve `"mini"` to `"gemini-1.5-flash-8b"` automatically.
 
 ## Setup
 
@@ -62,6 +97,7 @@ Optional:
      -H "Content-Type: application/json" \
      -d '{
        "prompt": "What is the capital of France?",
+       "model": "mini",
        "temperature": 0.7
      }'
    ```
@@ -71,7 +107,7 @@ Optional:
 ```json
 {
   "prompt": "Your prompt here",
-  "model": "gemini-1.5-pro",
+  "model": "default",
   "temperature": 0.7,
   "maxTokens": 1024,
   "systemInstruction": "You are a helpful assistant",

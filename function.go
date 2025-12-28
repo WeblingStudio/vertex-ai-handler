@@ -108,10 +108,16 @@ func HandleVertexAI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// --- 3.5. Resolve Model Name ---
+	// Convert generic model keys (mini, light, default, deep) to actual model names
+	originalModel := req.Model
+	req.Model = constants.ResolveModelName(req.Model)
+
 	// --- 4. Log Request ---
 	logger.Info("processing vertex ai request",
 		"requestId", req.RequestID,
-		"model", req.Model,
+		"modelKey", originalModel,
+		"modelResolved", req.Model,
 		"promptLength", len(req.Prompt),
 		"hasTools", len(req.Tools) > 0,
 		"hasHistory", len(req.History) > 0,

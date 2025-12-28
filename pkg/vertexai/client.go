@@ -10,26 +10,24 @@ import (
 
 // Client wraps the Vertex AI generative model client
 type Client struct {
-	client    *genai.Client
-	model     *genai.GenerativeModel
-	projectID string
-	location  string
+	client       *genai.Client
+	projectID    string
+	location     string
+	defaultModel string
 }
 
 // NewClient creates a new Vertex AI client
-func NewClient(ctx context.Context, projectID, location, modelName string) (*Client, error) {
+func NewClient(ctx context.Context, projectID, location, defaultModel string) (*Client, error) {
 	client, err := genai.NewClient(ctx, projectID, location)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create vertex ai client: %w", err)
 	}
 
-	model := client.GenerativeModel(modelName)
-
 	return &Client{
-		client:    client,
-		model:     model,
-		projectID: projectID,
-		location:  location,
+		client:       client,
+		projectID:    projectID,
+		location:     location,
+		defaultModel: defaultModel,
 	}, nil
 }
 
@@ -40,23 +38,32 @@ func (c *Client) Close() error {
 
 // GenerateContent sends a request to Vertex AI and returns the response
 func (c *Client) GenerateContent(ctx context.Context, req types.Request) (*types.Response, error) {
+	// Determine which model to use - use request model if provided, otherwise default
+	modelName := req.Model
+	if modelName == "" {
+		modelName = c.defaultModel
+	}
+
+	// Get the model for this request
+	model := c.client.GenerativeModel(modelName)
+
 	// Configure model parameters
 	if req.Temperature != 0 {
-		c.model.SetTemperature(req.Temperature)
+		model.SetTemperature(req.Temperature)
 	}
 	if req.TopP != 0 {
-		c.model.SetTopP(req.TopP)
+		model.SetTopP(req.TopP)
 	}
 	if req.TopK != 0 {
-		c.model.SetTopK(req.TopK)
+		model.SetTopK(req.TopK)
 	}
 	if req.MaxTokens != 0 {
-		c.model.SetMaxOutputTokens(int32(req.MaxTokens))
+		model.SetMaxOutputTokens(int32(req.MaxTokens))
 	}
 
 	// Set system instruction if provided
 	if req.SystemInstruction != "" {
-		c.model.SystemInstruction = &genai.Content{
+		model.SystemInstruction = &genai.Content{
 			Parts: []genai.Part{genai.Text(req.SystemInstruction)},
 		}
 	}
@@ -67,7 +74,7 @@ func (c *Client) GenerateContent(ctx context.Context, req types.Request) (*types
 		if err != nil {
 			return nil, fmt.Errorf("failed to convert tools: %w", err)
 		}
-		c.model.Tools = tools
+		model.Tools = tools
 	}
 
 	// Configure safety settings if provided
@@ -76,7 +83,7 @@ func (c *Client) GenerateContent(ctx context.Context, req types.Request) (*types
 		if err != nil {
 			return nil, fmt.Errorf("failed to convert safety settings: %w", err)
 		}
-		c.model.SafetySettings = safetySettings
+		model.SafetySettings = safetySettings
 	}
 
 	// Build the conversation
@@ -108,12 +115,12 @@ func (c *Client) GenerateContent(ctx context.Context, req types.Request) (*types
 
 	if len(history) > 0 {
 		// Use chat session for multi-turn conversations
-		session := c.model.StartChat()
+		session := model.StartChat()
 		session.History = history
 		resp, err = session.SendMessage(ctx, parts...)
 	} else {
 		// Single-turn request
-		resp, err = c.model.GenerateContent(ctx, parts...)
+		resp, err = model.GenerateContent(ctx, parts...)
 	}
 
 	if err != nil {
