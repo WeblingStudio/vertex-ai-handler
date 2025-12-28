@@ -1,0 +1,63 @@
+
+# api_config.yaml
+swagger: '2.0'
+info:
+  title: Vertex Handler Gateway
+  description: Secure facade for Vertex Cloud Function
+  version: 1.0.0
+schemes:
+  - https
+produces:
+  - application/json
+securityDefinitions:
+  # This defines that we require an API Key
+  api_key_header:
+    type: "apiKey"
+    name: "x-api-key"
+    in: "header"
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      operationId: healthCheck
+      x-google-backend:
+        # Terraform will inject the Function URL here dynamically
+        address: ${function_url}
+        # The Gateway will generate an OIDC token for this identity
+        jwt_audience: ${function_url}
+        path_translation: APPEND_PATH_TO_ADDRESS
+      security:
+        - api_key_header: []
+      responses:
+        '200':
+          description: Service is healthy
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+              service:
+                type: string
+  /call:
+    post:
+      summary: Send request to Vertex
+      operationId: callVertex
+      x-google-backend:
+        # Terraform will inject the Function URL here dynamically
+        address: ${function_url}
+        # The Gateway will generate an OIDC token for this identity
+        jwt_audience: ${function_url}
+        path_translation: APPEND_PATH_TO_ADDRESS
+      security:
+        - api_key_header: []
+      responses:
+        '200':
+          description: A successful response
+          schema:
+            type: object
+            properties: 
+              status:
+                type: string
+              body:
+                type: string
