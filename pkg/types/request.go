@@ -1,16 +1,18 @@
 package types
 
+import "cloud.google.com/go/vertexai/genai"
+
 // Request represents a call to Vertex AI
 type Request struct {
 	// The prompt/message to send to the model
 	Prompt string `json:"prompt"`
 
 	// Model configuration
-	Model     string   `json:"model,omitempty"`     // e.g., "gemini-1.5-pro", defaults to env var
-	MaxTokens int      `json:"maxTokens,omitempty"` // Maximum tokens in response
+	Model       string  `json:"model,omitempty"`       // e.g., "gemini-1.5-pro", defaults to env var
+	MaxTokens   int     `json:"maxTokens,omitempty"`   // Maximum tokens in response
 	Temperature float32 `json:"temperature,omitempty"` // Temperature for randomness (0-1)
-	TopP      float32  `json:"topP,omitempty"`      // Nucleus sampling parameter
-	TopK      int32    `json:"topK,omitempty"`      // Top-K sampling parameter
+	TopP        float32 `json:"topP,omitempty"`        // Nucleus sampling parameter
+	TopK        int32   `json:"topK,omitempty"`        // Top-K sampling parameter
 
 	// System instruction for the model
 	SystemInstruction string `json:"systemInstruction,omitempty"`
@@ -25,8 +27,8 @@ type Request struct {
 	History []Message `json:"history,omitempty"`
 
 	// Request metadata
-	RequestID  string                 `json:"requestId,omitempty"`  // Client-provided request ID
-	Metadata   map[string]string      `json:"metadata,omitempty"`   // Additional metadata
+	RequestID string            `json:"requestId,omitempty"` // Client-provided request ID
+	Metadata  map[string]string `json:"metadata,omitempty"`  // Additional metadata
 }
 
 // Message represents a single message in a conversation
@@ -49,6 +51,6 @@ type FunctionDeclaration struct {
 
 // SafetySetting configures content safety filters
 type SafetySetting struct {
-	Category  string `json:"category"`  // e.g., "HARM_CATEGORY_DANGEROUS_CONTENT"
-	Threshold string `json:"threshold"` // e.g., "BLOCK_MEDIUM_AND_ABOVE"
+	Category  genai.HarmCategory       `json:"category"`  // e.g., "HARM_CATEGORY_DANGEROUS_CONTENT"
+	Threshold genai.HarmBlockThreshold `json:"threshold"` // e.g., "BLOCK_MEDIUM_AND_ABOVE"
 }

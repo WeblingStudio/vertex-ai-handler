@@ -10,8 +10,8 @@ import (
 
 // Client wraps the Vertex AI generative model client
 type Client struct {
-	client   *genai.Client
-	model    *genai.GenerativeModel
+	client    *genai.Client
+	model     *genai.GenerativeModel
 	projectID string
 	location  string
 }
@@ -26,8 +26,8 @@ func NewClient(ctx context.Context, projectID, location, modelName string) (*Cli
 	model := client.GenerativeModel(modelName)
 
 	return &Client{
-		client:   client,
-		model:    model,
+		client:    client,
+		model:     model,
 		projectID: projectID,
 		location:  location,
 	}, nil
@@ -161,7 +161,7 @@ func convertJSONSchemaToGenAISchema(params map[string]interface{}) *genai.Schema
 	schema := &genai.Schema{}
 
 	if schemaType, ok := params["type"].(string); ok {
-		schema.Type = genai.Type(schemaType)
+		schema.Type = stringToGenAIType(schemaType)
 	}
 
 	if description, ok := params["description"].(string); ok {
@@ -187,6 +187,26 @@ func convertJSONSchemaToGenAISchema(params map[string]interface{}) *genai.Schema
 	}
 
 	return schema
+}
+
+// stringToGenAIType converts a JSON Schema type string to genai.Type
+func stringToGenAIType(typeStr string) genai.Type {
+	switch typeStr {
+	case "string":
+		return genai.TypeString
+	case "number":
+		return genai.TypeNumber
+	case "integer":
+		return genai.TypeInteger
+	case "boolean":
+		return genai.TypeBoolean
+	case "array":
+		return genai.TypeArray
+	case "object":
+		return genai.TypeObject
+	default:
+		return genai.TypeUnspecified
+	}
 }
 
 // convertSafetySettings converts our safety settings to Vertex AI safety settings

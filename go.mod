@@ -1,6 +1,6 @@
 module github.com/vinm0/vertex-ai-handler
 
-go 1.23
+go 1.25.5
 
 require (
 	cloud.google.com/go/vertexai v0.13.0
