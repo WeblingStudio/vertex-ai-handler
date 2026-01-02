@@ -27,12 +27,33 @@ Vertex AI API
 
 1. Google Cloud Project with billing enabled
 2. Terraform >= 1.0
-3. `gcloud` CLI authenticated
-4. Required APIs will be enabled automatically by Terraform
+3. `gcloud` CLI authenticated and configured
+   ```bash
+   gcloud auth login
+   gcloud config set project YOUR_PROJECT_ID
+   ```
+4. **Enable Cloud Resource Manager API** (required before Terraform can run):
+   ```bash
+   gcloud services enable cloudresourcemanager.googleapis.com
+   ```
+
+   Alternatively, visit: `https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=YOUR_PROJECT_ID`
+
+5. Other required APIs will be enabled automatically by Terraform
 
 ## Deployment Steps
 
-### 1. Configure Variables
+### 1. Enable Required Bootstrap API
+
+Before running Terraform, enable the Cloud Resource Manager API:
+
+```bash
+gcloud services enable cloudresourcemanager.googleapis.com
+```
+
+This API is required for Terraform to manage project resources and enable other APIs.
+
+### 2. Configure Variables
 
 Copy the example terraform vars:
 ```bash
@@ -48,13 +69,13 @@ vertex_location = "us-central1"
 default_model   = "gemini-1.5-pro"
 ```
 
-### 2. Initialize Terraform
+### 3. Initialize Terraform
 
 ```bash
 terraform init
 ```
 
-### 3. Review the Plan
+### 4. Review the Plan
 
 ```bash
 terraform plan
@@ -62,7 +83,7 @@ terraform plan
 
 This will show all resources that will be created.
 
-### 4. Deploy
+### 5. Deploy
 
 ```bash
 terraform apply
@@ -77,7 +98,7 @@ Deployment takes ~5-10 minutes for:
 - Setting up API Gateway
 - Generating API key
 
-### 5. Get Outputs
+### 6. Get Outputs
 
 ```bash
 terraform output
@@ -200,6 +221,101 @@ Type `yes` when prompted.
 **Warning**: This deletes everything including the API key. Save it if needed.
 
 ## Troubleshooting
+
+### Service Account Already Exists (Error 409)
+
+**Error:**
+```
+Error creating service account: googleapi: Error 409: Service account vertex-handler-sa already exists
+```
+
+**Solution:**
+Import the existing service account into Terraform state:
+```bash
+cd infra
+terraform import google_service_account.vertex_handler \
+  projects/YOUR_PROJECT_ID/serviceAccounts/vertex-handler-sa@YOUR_PROJECT_ID.iam.gserviceaccount.com
+```
+
+Replace `YOUR_PROJECT_ID` with your actual GCP project ID.
+
+**Alternative:** Delete and recreate
+```bash
+# WARNING: This will delete the existing service account
+gcloud iam service-accounts delete \
+  vertex-handler-sa@YOUR_PROJECT_ID.iam.gserviceaccount.com
+```
+
+Then run `terraform apply` again.
+
+### Cloud Function Already Exists (Error 409)
+
+**Error:**
+```
+Error creating function: googleapi: Error 409: Resource 'projects/.../functions/vertex-ai-handler' already exists
+```
+
+**Solution:**
+Import the existing function into Terraform state:
+```bash
+cd infra
+terraform import google_cloudfunctions2_function.vertex_handler \
+  projects/YOUR_PROJECT_ID/locations/us-central1/functions/vertex-ai-handler
+```
+
+**Alternative:** Delete and recreate
+```bash
+gcloud functions delete vertex-ai-handler --region=us-central1 --gen2 --quiet
+```
+
+Then run `terraform apply` again.
+
+### Cloud Resource Manager API Error
+
+**Error:**
+```
+Cloud Resource Manager API has not been used in project ... before or it is disabled
+```
+
+**Solution:**
+Enable the API before running Terraform:
+```bash
+gcloud services enable cloudresourcemanager.googleapis.com
+```
+
+Or visit the console link provided in the error message.
+
+**Why:** This API is required for Terraform to manage project resources and enable other APIs. It must be enabled manually before the first Terraform run.
+
+### API Gateway Permission Error (Error 403)
+
+**Error:**
+```
+googleapi: Error 403: Not found or permission denied for service(s): vertex-handler-api-*.apigateway.*.cloud.goog
+```
+
+**Cause:** The managed service created by API Gateway needs time to propagate through Google's systems.
+
+**Solution:**
+The Terraform configuration includes automatic wait times (90 seconds total). If you still see this error:
+
+1. Wait 2-3 minutes and run again:
+   ```bash
+   terraform apply
+   ```
+
+2. If it persists, the managed service may not have been enabled properly:
+   ```bash
+   # Check if the managed service exists
+   gcloud services list --enabled | grep apigateway
+
+   # If needed, manually enable
+   gcloud services enable SERVICE_NAME
+   ```
+
+   Replace `SERVICE_NAME` with the service from the error message.
+
+**Prevention:** The updated configuration now includes longer wait times to prevent this issue.
 
 ### Function Build Fails
 

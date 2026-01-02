@@ -227,6 +227,17 @@ Optional:
 
 For production use with API Gateway, API keys, and proper security:
 
+**Prerequisites:**
+```bash
+# 1. Authenticate and set project
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+
+# 2. Enable Cloud Resource Manager API (required for Terraform)
+gcloud services enable cloudresourcemanager.googleapis.com
+```
+
+**Deploy:**
 ```bash
 cd infra
 cp terraform.tfvars.example terraform.tfvars

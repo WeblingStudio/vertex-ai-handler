@@ -5,7 +5,7 @@ output "service_account_email" {
 
 output "function_url" {
   description = "The direct URL of the Cloud Function (requires authentication)"
-  value       = google_cloudfunctions2_function.vertex_handler.service_config[0].uri
+  value       = try(google_cloudfunctions2_function.vertex_handler.service_config[0].uri, "")
 }
 
 output "gateway_url" {
