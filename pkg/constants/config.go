@@ -10,7 +10,7 @@ const (
 // Default Values
 const (
 	DefaultLocation = "us-central1"
-	DefaultModel    = "gemini-1.5-pro"
+	DefaultModel    = "gemini-2.5-flash" // Good balance of speed and quality
 )
 
 // API Limits
@@ -21,21 +21,22 @@ const (
 // Model Key Mappings - allows clients to use generic model names
 var ModelMapping = map[string]string{
 	// Fast, lightweight models for simple tasks
-	"mini":  "gemini-1.5-flash-8b",
-	"flash": "gemini-1.5-flash",
-	"light": "gemini-1.5-flash",
+	"mini":  "gemini-2.5-flash-lite", // Lightest/fastest
+	"lite":  "gemini-2.5-flash-lite",
+	"flash": "gemini-2.5-flash",      // Balanced speed/quality
+	"light": "gemini-2.5-flash",
 
 	// Default balanced model
-	"default": "gemini-1.5-pro",
-	"pro":     "gemini-1.5-pro",
+	"default": "gemini-2.5-flash", // Good balance for most use cases
+	"pro":     "gemini-2.5-pro",   // Best quality
 
 	// Advanced models for complex reasoning
-	"deep":     "gemini-1.5-pro",
-	"advanced": "gemini-2.0-flash-exp",
+	"deep":     "gemini-2.5-pro", // Most advanced
+	"advanced": "gemini-2.5-pro",
 
 	// Experimental/latest models
-	"experimental": "gemini-2.0-flash-exp",
-	"latest":       "gemini-2.0-flash-exp",
+	"experimental": "gemini-2.5-pro",
+	"latest":       "gemini-2.5-pro",
 }
 
 // ResolveModelName converts a generic model key to actual model name
