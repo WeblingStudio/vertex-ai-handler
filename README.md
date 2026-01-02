@@ -1,13 +1,34 @@
 # Vertex AI Handler
 
-A Google Cloud Function that provides a simple HTTP interface to Google's Vertex AI Gemini models.
+A Google Cloud Function that provides a simple HTTP interface to Google's Vertex AI Gemini models with generic model mapping, API Gateway, and API key authentication.
+
+## Quick Links
+
+- **[Production Deployment Guide](infra/README.md)** - Full Terraform infrastructure setup
+- **[Local Development](#local-development)** - Run locally for testing
+- **[Model Selection](#model-selection)** - Generic model keys (mini, light, default, deep)
+- **[API Reference](#request-format)** - Request/response formats
 
 ## Architecture
 
-This function follows a synchronous request-response pattern:
+### Production Architecture (Recommended)
 
 ```
-Client --> /call --> Function --> Vertex AI --> Response --> Client
+Client (API Key)
+    ↓
+API Gateway (Public HTTPS)
+    ↓ (OIDC Auth)
+Cloud Function (Private)
+    ↓ (Service Account)
+Vertex AI Gemini Models
+```
+
+See [infra/README.md](infra/README.md) for complete infrastructure details.
+
+### Development Architecture
+
+```
+Client --> Cloud Function --> Vertex AI
 ```
 
 ### Endpoints
@@ -60,6 +81,32 @@ You can also specify exact model versions:
 ```
 
 The function will resolve `"mini"` to `"gemini-1.5-flash-8b"` automatically.
+
+## Project Structure
+
+```
+vertex-ai-handler/
+├── function.go              # Main HTTP handler with routing
+├── go.mod                   # Go dependencies
+├── cmd/
+│   └── main.go             # Local development entry point
+├── pkg/
+│   ├── constants/
+│   │   ├── config.go       # Model mappings, env vars, defaults
+│   │   └── headers.go      # HTTP constants
+│   ├── types/
+│   │   ├── request.go      # Request type definitions
+│   │   └── response.go     # Response type definitions
+│   └── vertexai/
+│       └── client.go       # Vertex AI client implementation
+├── infra/                   # Terraform infrastructure
+│   ├── main.tf             # Main Terraform configuration
+│   ├── variables.tf        # Input variables
+│   ├── outputs.tf          # Output values
+│   ├── api_config.yaml     # API Gateway OpenAPI spec
+│   └── README.md           # Infrastructure deployment guide
+└── README.md               # This file
+```
 
 ## Setup
 
@@ -176,7 +223,40 @@ Optional:
 
 ## Deployment
 
-### Deploy to Cloud Functions
+### Production Deployment (Recommended)
+
+For production use with API Gateway, API keys, and proper security:
+
+```bash
+cd infra
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars with your project_id
+
+terraform init
+terraform apply
+```
+
+This deploys:
+- Cloud Function (private, authenticated)
+- API Gateway (public HTTPS endpoint)
+- API Key authentication
+- Service accounts with least-privilege IAM
+- Storage bucket for source code
+
+**Complete guide:** See [infra/README.md](infra/README.md)
+
+**Get credentials after deployment:**
+```bash
+GATEWAY_URL=$(terraform output -raw gateway_url)
+API_KEY=$(terraform output -raw api_key)
+
+# Test
+curl -H "x-api-key: $API_KEY" "$GATEWAY_URL/health"
+```
+
+### Development Deployment (Simple)
+
+For quick testing without API Gateway:
 
 ```bash
 gcloud functions deploy vertex-ai-handler \
@@ -190,10 +270,11 @@ gcloud functions deploy vertex-ai-handler \
   --set-env-vars GCP_PROJECT_ID=your-project-id,GCP_LOCATION=us-central1,DEFAULT_MODEL=gemini-1.5-pro
 ```
 
-### IAM Permissions
+**Note:** This creates a public, unauthenticated endpoint. Use only for development.
 
-The function's service account needs:
-- `roles/aiplatform.user` - To call Vertex AI APIs
+#### Manual IAM Setup
+
+If not using Terraform, grant the function's service account:
 
 ```bash
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
@@ -203,10 +284,19 @@ gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
 
 ## Safety and Limits
 
-- Maximum prompt length: 1,000,000 characters
-- The function waits synchronously for Vertex AI responses
-- Cloud Functions timeout: 60s (1st gen) or 3600s (2nd gen)
-- Consider using Cloud Run for longer-running requests
+- **Maximum prompt length**: 1,000,000 characters
+- **Synchronous responses**: Function waits for Vertex AI before responding
+- **Timeout**: 300 seconds (5 minutes) for Cloud Functions Gen 2
+- **Concurrency**: Thread-safe - handles simultaneous requests with different models
+- **Scaling**: Auto-scales from 0 to 10 instances (configurable in Terraform)
+
+### Concurrency Safety
+
+The handler is thread-safe and supports concurrent requests:
+- Each request gets its own model instance
+- Different models can be requested simultaneously (e.g., "mini" and "deep")
+- No shared state between requests
+- Client connection is reused across warm starts for performance
 
 ## License
 
