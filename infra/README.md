@@ -220,6 +220,75 @@ Type `yes` when prompted.
 
 **Warning**: This deletes everything including the API key. Save it if needed.
 
+## Deployment Best Practices (Lessons Learned)
+
+Based on real-world deployment experience:
+
+### 1. Always Enable Cloud Resource Manager API First
+```bash
+gcloud services enable cloudresourcemanager.googleapis.com
+```
+This is **required** before Terraform can manage any GCP resources. Failure to do this causes immediate errors.
+
+### 2. API Gateway Deployment Sequence Matters
+The managed service doesn't exist until the gateway is deployed:
+```
+✅ Correct Order:
+1. Create API definition
+2. Create API config
+3. Deploy gateway
+4. Wait 60s for propagation
+5. Enable managed service
+6. Create API key
+
+❌ Wrong Order:
+1. Create API definition
+2. Try to enable managed service ← FAILS (doesn't exist yet)
+```
+
+### 3. Model Availability is Region-Specific
+Not all Vertex AI models are available in all regions. Always verify:
+```bash
+gcloud ai models list --region=YOUR_REGION | grep gemini
+```
+
+Current mappings use **Gemini 2.5** models (latest as of Jan 2026):
+- `gemini-2.5-flash-lite` (fastest)
+- `gemini-2.5-flash` (balanced)
+- `gemini-2.5-pro` (best quality)
+
+### 4. Terraform State Management
+When resources already exist, you have two options:
+
+**Option A: Import (safer)**
+```bash
+terraform import google_service_account.vertex_handler \
+  projects/PROJECT_ID/serviceAccounts/SA_EMAIL
+```
+
+**Option B: Delete and recreate (cleaner)**
+```bash
+gcloud iam service-accounts delete SA_EMAIL --quiet
+terraform apply
+```
+
+### 5. Function Dependency Order
+The API config needs the function URL, so ensure proper dependencies:
+```hcl
+resource "google_api_gateway_api_config" "vertex_cfg" {
+  # ...
+  depends_on = [google_cloudfunctions2_function.vertex_handler]
+}
+```
+
+### 6. Time Delays for Propagation
+GCP resources take time to propagate:
+- API Gateway: 60-90 seconds
+- Managed Services: 30-60 seconds
+- IAM bindings: 15-30 seconds
+
+The Terraform config includes automatic wait times.
+
 ## Troubleshooting
 
 ### Service Account Already Exists (Error 409)
@@ -334,6 +403,36 @@ Ensure your gcloud user has these roles:
 ### API Gateway 404
 
 Wait 2-3 minutes after deployment for API Gateway to fully propagate.
+
+### Vertex AI Model Not Found (Error NotFound)
+
+**Error:**
+```
+rpc error: code = NotFound desc = Publisher Model 'projects/.../models/gemini-X.X-...' not found
+```
+
+**Cause:** Model not available in your region or model name is incorrect.
+
+**Solution:**
+
+1. Verify model availability in your region:
+   ```bash
+   gcloud ai models list --region=us-central1 | grep gemini
+   ```
+
+2. Update model mappings in `pkg/constants/config.go` to use available models
+
+3. Current working models for `us-central1`:
+   - ✅ `gemini-2.5-flash-lite`
+   - ✅ `gemini-2.5-flash`
+   - ✅ `gemini-2.5-pro`
+
+4. Redeploy after updating:
+   ```bash
+   terraform apply
+   ```
+
+**Why it happened:** Older model variants like `gemini-1.5-flash-8b` and experimental models like `gemini-2.0-flash-exp` aren't available in all regions. Always use GA (Generally Available) models.
 
 ### Vertex AI Errors
 

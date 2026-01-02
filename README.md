@@ -54,23 +54,21 @@ The function supports both generic model keys and specific model names:
 
 ### Generic Model Keys
 
-Use these semantic keys in your requests - the function maps them to actual models:
+Use these semantic keys in your requests - the function maps them to actual Gemini 2.5 models:
 
 | Key | Mapped Model | Use Case |
 |-----|-------------|----------|
-| `mini` | gemini-1.5-flash-8b | Fastest, lightest model for simple tasks |
-| `flash`, `light` | gemini-1.5-flash | Fast model for most tasks |
-| `default`, `pro` | gemini-1.5-pro | Balanced performance and capability |
-| `deep`, `advanced` | gemini-1.5-pro / gemini-2.0-flash-exp | Complex reasoning tasks |
-| `experimental`, `latest` | gemini-2.0-flash-exp | Latest experimental features |
+| `mini`, `lite` | gemini-2.5-flash-lite | Fastest, most cost-effective for simple tasks |
+| `flash`, `light`, `default` | gemini-2.5-flash | Balanced speed and quality (recommended) |
+| `pro` | gemini-2.5-pro | Best quality, advanced reasoning |
+| `deep`, `advanced`, `latest` | gemini-2.5-pro | Most advanced capabilities |
 
 ### Direct Model Names
 
-You can also specify exact model versions:
-- `gemini-1.5-flash-8b`
-- `gemini-1.5-flash`
-- `gemini-1.5-pro`
-- `gemini-2.0-flash-exp`
+You can also specify exact model versions (all Gemini 2.5 - latest as of Jan 2026):
+- `gemini-2.5-flash-lite` - Fastest, lightest
+- `gemini-2.5-flash` - Balanced (default)
+- `gemini-2.5-pro` - Best quality
 
 **Example:**
 ```json
@@ -308,6 +306,53 @@ The handler is thread-safe and supports concurrent requests:
 - Different models can be requested simultaneously (e.g., "mini" and "deep")
 - No shared state between requests
 - Client connection is reused across warm starts for performance
+
+## Model Availability
+
+**Important:** Vertex AI models are region-specific. This project uses Gemini 2.5 models available in `us-central1`:
+
+- ✅ `gemini-2.5-flash-lite` - Fastest, most cost-effective
+- ✅ `gemini-2.5-flash` - Balanced performance (default)
+- ✅ `gemini-2.5-pro` - Best quality, advanced reasoning
+
+**Model Selection:** Always verify model availability in your region:
+```bash
+gcloud ai models list --region=us-central1
+```
+
+If deploying to a different region, update the model mappings in `pkg/constants/config.go`.
+
+## Common Issues & Solutions
+
+### Model Not Found Error
+```
+rpc error: code = NotFound desc = Publisher Model ... not found
+```
+
+**Solution:** Update model mappings to use region-available models. See [Model Availability](#model-availability).
+
+### Terraform State Issues
+If you encounter "already exists" errors:
+```bash
+# Import existing resource
+terraform import RESOURCE_TYPE.RESOURCE_NAME RESOURCE_ID
+
+# Or delete and recreate
+terraform destroy
+terraform apply
+```
+
+### API Gateway Propagation
+API Gateway requires 60-90 seconds to fully propagate. If you get 404 errors immediately after deployment, wait 2 minutes and retry.
+
+## Lessons Learned (Deployment Best Practices)
+
+1. **Enable Cloud Resource Manager API first** - Required before Terraform can manage GCP resources
+2. **Wait for API Gateway deployment** - Managed service doesn't exist until gateway is fully deployed
+3. **Use region-specific models** - Verify Vertex AI model availability in your target region
+4. **Import existing resources** - Don't delete and recreate production resources unnecessarily
+5. **Monitor deployment order** - Function → API Config → Gateway → Managed Service → API Key
+6. **Test with latest models** - Gemini 2.5 models offer better performance than 1.5
 
 ## License
 
