@@ -1,14 +1,23 @@
 # The Google Cloud Project ID
 project_id           = "my-gcp-project-id"
 
-# The Google Cloud Region for deployment
-region               = "gcp-region"
+# The Google Cloud Region for Cloud Function deployment
+region               = "us-central1"
 
 # The Google Cloud Region for the API Gateway (must support API Gateway service)
-gateway_region       = "gcp-region" # us-central1 by default
+gateway_region       = "us-central1"
 
-# List of IAM members allowed to call this function via HTTP
+# Vertex AI location for API calls (should match or be close to region)
+vertex_location      = "us-central1"
+
+# Default Vertex AI model when not specified in requests
+# Can use generic keys: mini, light, default, pro, deep, advanced, experimental
+# Or specific models: gemini-1.5-flash-8b, gemini-1.5-flash, gemini-1.5-pro, gemini-2.0-flash-exp
+default_model        = "gemini-1.5-pro"
+
+# List of IAM members allowed to call the function DIRECTLY (bypassing API Gateway)
+# Most users should access via API Gateway with API keys, so this can be empty
+# Use this for service-to-service calls or administrative access
 invoker_members      = [
-  "serviceAccount:my-invoker-sa@my-project.iam.gserviceaccount.com",
-  "group:engineering-team@example.com"
+  # "serviceAccount:my-backend-sa@my-project.iam.gserviceaccount.com",
 ]

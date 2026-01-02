@@ -1,14 +1,30 @@
-output "service_account_client_id" {
-  description = "The Client ID (Unique ID) needed for Domain-Wide Delegation"
-  value       = google_service_account.email_sender.unique_id
+output "service_account_email" {
+  description = "The service account email used by the Vertex AI Handler function"
+  value       = google_service_account.vertex_handler.email
+}
+
+output "function_url" {
+  description = "The direct URL of the Cloud Function (requires authentication)"
+  value       = google_cloudfunctions2_function.vertex_handler.service_config[0].uri
 }
 
 output "gateway_url" {
-  value = "https://${google_api_gateway_gateway.gw.default_hostname}"
+  description = "The public API Gateway URL (use this for API key-authenticated requests)"
+  value       = "https://${google_api_gateway_gateway.gw.default_hostname}"
 }
 
-output "api_key_secret" {
-  # This creates a dependency so we can see the key
-  value     = google_apikeys_key.remote_key.key_string
-  sensitive = true # Terraform will hide this in logs unless you ask explicitly
+output "api_key" {
+  description = "The API key for accessing the Vertex AI Handler via API Gateway"
+  value       = google_apikeys_key.vertex_key.key_string
+  sensitive   = true # Terraform will hide this in logs unless you ask explicitly
+}
+
+output "health_check_url" {
+  description = "Health check endpoint URL"
+  value       = "https://${google_api_gateway_gateway.gw.default_hostname}/health"
+}
+
+output "call_endpoint_url" {
+  description = "Main Vertex AI call endpoint URL"
+  value       = "https://${google_api_gateway_gateway.gw.default_hostname}/call"
 }
