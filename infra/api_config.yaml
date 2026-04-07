@@ -27,6 +27,7 @@ paths:
         # The Gateway will generate an OIDC token for this identity
         jwt_audience: ${function_url}
         path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 30.0
       security:
         - api_key_header: []
       responses:
@@ -49,6 +50,7 @@ paths:
         # The Gateway will generate an OIDC token for this identity
         jwt_audience: ${function_url}
         path_translation: APPEND_PATH_TO_ADDRESS
+        deadline: 300.0
       security:
         - api_key_header: []
       responses:

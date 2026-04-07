@@ -216,14 +216,36 @@ func stringToGenAIType(typeStr string) genai.Type {
 	}
 }
 
+var harmCategoryMap = map[string]genai.HarmCategory{
+	"HARM_CATEGORY_HATE_SPEECH":       genai.HarmCategoryHateSpeech,
+	"HARM_CATEGORY_DANGEROUS_CONTENT": genai.HarmCategoryDangerousContent,
+	"HARM_CATEGORY_HARASSMENT":        genai.HarmCategoryHarassment,
+	"HARM_CATEGORY_SEXUALLY_EXPLICIT": genai.HarmCategorySexuallyExplicit,
+}
+
+var harmThresholdMap = map[string]genai.HarmBlockThreshold{
+	"BLOCK_LOW_AND_ABOVE":    genai.HarmBlockLowAndAbove,
+	"BLOCK_MEDIUM_AND_ABOVE": genai.HarmBlockMediumAndAbove,
+	"BLOCK_ONLY_HIGH":        genai.HarmBlockOnlyHigh,
+	"BLOCK_NONE":             genai.HarmBlockNone,
+}
+
 // convertSafetySettings converts our safety settings to Vertex AI safety settings
 func convertSafetySettings(reqSettings []types.SafetySetting) ([]*genai.SafetySetting, error) {
 	var settings []*genai.SafetySetting
 
 	for _, s := range reqSettings {
+		category, ok := harmCategoryMap[s.Category]
+		if !ok {
+			return nil, fmt.Errorf("unknown harm category: %q", s.Category)
+		}
+		threshold, ok := harmThresholdMap[s.Threshold]
+		if !ok {
+			return nil, fmt.Errorf("unknown harm block threshold: %q", s.Threshold)
+		}
 		settings = append(settings, &genai.SafetySetting{
-			Category:  genai.HarmCategory(s.Category),
-			Threshold: genai.HarmBlockThreshold(s.Threshold),
+			Category:  category,
+			Threshold: threshold,
 		})
 	}
 

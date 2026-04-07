@@ -48,6 +48,7 @@ Vertex AI API
 Before running Terraform, enable the Cloud Resource Manager API:
 
 ```bash
+gcloud auth application-default login
 gcloud services enable cloudresourcemanager.googleapis.com
 ```
 

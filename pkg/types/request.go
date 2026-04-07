@@ -1,7 +1,5 @@
 package types
 
-import "cloud.google.com/go/vertexai/genai"
-
 // Request represents a call to Vertex AI
 type Request struct {
 	// The prompt/message to send to the model
@@ -51,6 +49,6 @@ type FunctionDeclaration struct {
 
 // SafetySetting configures content safety filters
 type SafetySetting struct {
-	Category  genai.HarmCategory       `json:"category"`  // e.g., "HARM_CATEGORY_DANGEROUS_CONTENT"
-	Threshold genai.HarmBlockThreshold `json:"threshold"` // e.g., "BLOCK_MEDIUM_AND_ABOVE"
+	Category  string `json:"category"`  // e.g., "HARM_CATEGORY_DANGEROUS_CONTENT"
+	Threshold string `json:"threshold"` // e.g., "BLOCK_MEDIUM_AND_ABOVE"
 }
